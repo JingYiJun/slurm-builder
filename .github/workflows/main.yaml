@@ -32,15 +32,15 @@ jobs:
             echo "No latest streams found" >&2
             exit 1
           fi
-          ARCHES="amd64 arm64"
+          ARCHES="amd64 arm"
           JSON="{\"include\":["
           first=1
           for S in $STREAMS; do
             TARBALL="slurm-${S}-latest.tar.bz2"
             URL="${URL_INDEX}${TARBALL}"
             for ARCH in $ARCHES; do
-              if [ "$ARCH" = "arm64" ]; then
-                RUNNER="ubuntu-24.04-arm64"
+              if [ "$ARCH" = "arm" ]; then
+                RUNNER="ubuntu-24.04-arm"
               else
                 RUNNER="ubuntu-24.04"
               fi
