@@ -32,18 +32,26 @@ jobs:
             echo "No latest streams found" >&2
             exit 1
           fi
+          ARCHES="amd64 arm"
           JSON="{\"include\":["
           first=1
           for S in $STREAMS; do
             TARBALL="slurm-${S}-latest.tar.bz2"
             URL="${URL_INDEX}${TARBALL}"
-            ITEM="{\"stream\":\"${S}\",\"tarball\":\"${TARBALL}\",\"url\":\"${URL}\"}"
-            if [ $first -eq 1 ]; then
-              JSON+="$ITEM"
-              first=0
-            else
-              JSON+=",$ITEM"
-            fi
+            for ARCH in $ARCHES; do
+              if [ "$ARCH" = "arm" ]; then
+                RUNNER="ubuntu-24.04-arm"
+              else
+                RUNNER="ubuntu-24.04"
+              fi
+              ITEM="{\"stream\":\"${S}\",\"tarball\":\"${TARBALL}\",\"url\":\"${URL}\",\"arch\":\"${ARCH}\",\"runner\":\"${RUNNER}\"}"
+              if [ $first -eq 1 ]; then
+                JSON+="$ITEM"
+                first=0
+              else
+                JSON+=",$ITEM"
+              fi
+            done
           done
           JSON+="]}"
           echo "Generated matrix JSON: $JSON"
@@ -55,7 +63,7 @@ jobs:
 
   build-deb:
     needs: discover
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
@@ -148,7 +156,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: slurm-debs-${{ steps.ver.outputs.exact_version }}-${{ matrix.stream }}
+          name: slurm-debs-${{ steps.ver.outputs.exact_version }}-${{ matrix.stream }}-${{ matrix.arch }}
           path: artifacts
           if-no-files-found: error
           overwrite: true
